@@ -16,7 +16,7 @@ environment for Windows games") with the steps in its Read Me; it keeps the
 originals as `apple_gptk/*.old`. Redo after each CrossOver update.
 
 Battle.net games are listed too when their own bottle exists (`Diablo IV`):
-`./play.sh diablo` opens Battle.net in that bottle and starts the game
+`./play.sh diablo4` opens Battle.net in that bottle and starts the game
 (`--exec="launch Fen"`).
 
 ## Native Godot runtimes (`runtimes/`, not in git)

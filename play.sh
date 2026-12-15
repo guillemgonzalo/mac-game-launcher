@@ -17,8 +17,8 @@ list() { # prints "appid<TAB>name" per installed game
     [[ $id == 228980 ]] && continue # Steamworks redistributables, not a game
     printf '%s\t%s\n' "$id" "$name"
   done
-  # Battle.net games, each in its own bottle named after the game: id = bnet:<product code>
-  [[ -d "$BOTTLES/Diablo IV" ]] && printf 'bnet:Fen\tDiablo IV\n'
+  # Battle.net games live in their own bottle; the id is just a short name to type
+  [[ -d "$BOTTLES/Diablo IV" ]] && printf 'diablo4\tDiablo IV\n'
   return 0
 }
 
@@ -31,8 +31,8 @@ match=$(list | grep -iF -- "$1" || true)
 id=${match%%$'\t'*}
 echo "Launching ${match#*$'\t'} ($id)..."
 
-if [[ $id == bnet:* ]]; then # Battle.net handles login/updates, then starts the game
-  exec "$WINE" --bottle "${match#*$'\t'}" "C:\\Program Files (x86)\\Battle.net\\Battle.net.exe" --exec="launch ${id#bnet:}"
+if [[ $id == diablo4 ]]; then # Battle.net handles login/updates, then starts the game (product code Fen)
+  exec "$WINE" --bottle "Diablo IV" "C:\\Program Files (x86)\\Battle.net\\Battle.net.exe" --exec="launch Fen"
 fi
 
 # Godot games: run the .exe's embedded pack on the matching native macOS GodotSteam

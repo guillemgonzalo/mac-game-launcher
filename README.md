@@ -1,6 +1,6 @@
-# mac-steam-launcher
+# mac-game-launcher
 
-Launch the Windows Steam games installed in the CrossOver `Steam` bottle.
+Launch the Windows games installed in CrossOver bottles: Steam games from the `Steam` bottle, plus Battle.net games from their own bottle.
 
 Requires: Apple Silicon Mac, CrossOver with a bottle named `Steam` (override with `BOTTLE=...`).
 

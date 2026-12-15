@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch Windows Steam games from a CrossOver bottle (D3DMetal = Apple GPTK).
+# Launch Windows games (Steam, Battle.net) from CrossOver bottles (D3DMetal = Apple GPTK).
 # Usage: ./play.sh              -> list installed games
 #        ./play.sh <name|appid> [game args...] -> launch game (via Steam, so DRM/cloud saves work)
 #        e.g. ./play.sh buckshot --rendering-driver opengl3

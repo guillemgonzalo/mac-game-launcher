@@ -7,7 +7,8 @@ set -euo pipefail
 
 BOTTLE="${BOTTLE:-Steam}"
 WINE="/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine"
-APPS="$HOME/Library/Application Support/CrossOver/Bottles/$BOTTLE/drive_c/Program Files (x86)/Steam/steamapps"
+BOTTLES="$HOME/Library/Application Support/CrossOver/Bottles"
+APPS="$BOTTLES/$BOTTLE/drive_c/Program Files (x86)/Steam/steamapps"
 
 list() { # prints "appid<TAB>name" per installed game
   for f in "$APPS"/appmanifest_*.acf; do
@@ -16,6 +17,9 @@ list() { # prints "appid<TAB>name" per installed game
     [[ $id == 228980 ]] && continue # Steamworks redistributables, not a game
     printf '%s\t%s\n' "$id" "$name"
   done
+  # Battle.net games, each in its own bottle named after the game: id = bnet:<product code>
+  [[ -d "$BOTTLES/Diablo IV" ]] && printf 'bnet:Fen\tDiablo IV\n'
+  return 0
 }
 
 if [[ $# -eq 0 ]]; then list; exit; fi
@@ -26,6 +30,10 @@ match=$(list | grep -iF -- "$1" || true)
 
 id=${match%%$'\t'*}
 echo "Launching ${match#*$'\t'} ($id)..."
+
+if [[ $id == bnet:* ]]; then # Battle.net handles login/updates, then starts the game
+  exec "$WINE" --bottle "${match#*$'\t'}" "C:\\Program Files (x86)\\Battle.net\\Battle.net.exe" --exec="launch ${id#bnet:}"
+fi
 
 # Godot games: run the .exe's embedded pack on the matching native macOS GodotSteam
 # engine (runtimes/, see README) instead of Wine. FORCE_WINE=1 skips this.

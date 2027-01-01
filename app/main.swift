@@ -1,4 +1,5 @@
 // Window around play.sh: lists the games and launches them.
+import Sparkle
 import SwiftUI
 
 let home = FileManager.default.homeDirectoryForCurrentUser
@@ -117,7 +118,15 @@ struct ContentView: View {
 }
 
 @main struct BebetorrosLauncher: App {
+    // Checks daily, downloads in the background and installs on quit (SU* keys in build.sh)
+    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+
     var body: some Scene {
         Window("Bebetorros Launcher", id: "main") { ContentView() }.defaultSize(width: 560, height: 380)
+            .commands {
+                CommandGroup(after: .appInfo) {
+                    Button("Check for Updates...") { updater.checkForUpdates(nil) }
+                }
+            }
     }
 }

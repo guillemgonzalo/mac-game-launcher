@@ -25,6 +25,11 @@ list() { # prints "appid<TAB>name" per installed game
 
 if [[ $# -eq 0 ]]; then list; exit; fi
 
+game_open() { # a Steam or Battle.net game in CrossOver, or a native Godot one
+  pgrep -qf -- '^[A-Z]:.*(steamapps.common|Diablo IV\.exe)|Contents/MacOS/[Gg]odot --main-pack'
+}
+if [[ $1 == --running ]]; then game_open; exit; fi # exit status only: the app hides meanwhile
+
 match=$(list | grep -iF -- "$1" || true)
 [[ -z $match ]] && { echo "No game matches '$1'. Installed:" >&2; list >&2; exit 1; }
 [[ $(wc -l <<<"$match") -gt 1 ]] && { echo "Ambiguous '$1':" >&2; echo "$match" >&2; exit 1; }
@@ -105,7 +110,7 @@ STEAM="C:\\Program Files (x86)\\Steam\\steam.exe"
 if [[ $id == 1369670 ]]; then
   # Motor Town renders badly with DXMT (no DirectX 12): use D3DMetal whatever the bottle's setting.
   # Games inherit this from Steam, so a Steam that is already open has to restart.
-  if pgrep -qf 'C:.*steamapps.common'; then
+  if game_open; then
     echo "A game is already open. Close it, then launch Motor Town again." >&2; exit 1
   fi
   if pgrep -qif '[s]team\.exe'; then

@@ -15,6 +15,11 @@ CrossOver's D3DMetal to a newer GPTK (Apple Developer download, "Evaluation
 environment for Windows games") with the steps in its Read Me; it keeps the
 originals as `apple_gptk/*.old`. Redo after each CrossOver update.
 
+Motor Town: Behind The Wheel does not render correctly when the bottle's graphics setting is DXMT, so
+`play.sh` always starts it with D3DMetal (`--env CX_GRAPHICS_BACKEND=d3dmetal`) and leaves the
+bottle's setting alone. Games inherit it from Steam: if Steam is open in the bottle, it is restarted
+first. If you launch the game from CrossOver or Steam instead, set the bottle's graphics to D3DMetal.
+
 Battle.net games are listed too when their own bottle exists (`Diablo IV`):
 `./play.sh diablo4` opens Battle.net in that bottle and starts the game
 (`--exec="launch Fen"`).

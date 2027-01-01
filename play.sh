@@ -101,4 +101,20 @@ if [[ -n ${native:-} ]]; then
   exec "$native" --main-pack "$pack" "${@:2}"
 fi
 
-exec "$WINE" --bottle "$BOTTLE" "C:\\Program Files (x86)\\Steam\\steam.exe" -silent -applaunch "$id" "${@:2}"
+STEAM="C:\\Program Files (x86)\\Steam\\steam.exe"
+if [[ $id == 1369670 ]]; then
+  # Motor Town renders badly with DXMT (no DirectX 12): use D3DMetal whatever the bottle's setting.
+  # Games inherit this from Steam, so a Steam that is already open has to restart.
+  if pgrep -qf 'C:.*steamapps.common'; then
+    echo "A game is already open. Close it, then launch Motor Town again." >&2; exit 1
+  fi
+  if pgrep -qif '[s]team\.exe'; then
+    echo "Restarting Steam with D3DMetal..."
+    "$WINE" --bottle "$BOTTLE" --no-wait "$STEAM" -shutdown
+    for _ in {1..30}; do pgrep -qif '[s]team\.exe' || break; sleep 1; done
+    if pgrep -qif '[s]team\.exe'; then echo "Steam did not close. Quit it, then try again." >&2; exit 1; fi
+  fi
+  exec "$WINE" --bottle "$BOTTLE" --env CX_GRAPHICS_BACKEND=d3dmetal "$STEAM" -silent -applaunch "$id" "${@:2}"
+fi
+
+exec "$WINE" --bottle "$BOTTLE" "$STEAM" -silent -applaunch "$id" "${@:2}"

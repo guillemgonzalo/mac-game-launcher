@@ -36,7 +36,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUFeedURL</key><string>https://github.com/guillemgonzalo/mac-game-launcher/releases/latest/download/appcast.xml</string>
   <key>SUPublicEDKey</key><string>N59z2BdbeTqC3f1c3HdkDiYDFgmajxDuKITQN+/g4I4=</string>
   <key>SUEnableAutomaticChecks</key><true/>
-  <key>SUAutomaticallyUpdate</key><false/>
+  <key>SUAutomaticallyUpdate</key><true/>
   <key>SUScheduledCheckInterval</key><integer>3600</integer>
 </dict></plist>
 PLIST

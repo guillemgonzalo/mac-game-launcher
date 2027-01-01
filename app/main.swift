@@ -70,7 +70,27 @@ func playScript(_ args: [String], bottle: String) -> Process {
     }
 }
 
+// Checks on launch and every hour, downloads in the background (SU* keys in build.sh), then offers the button.
+// An update that is never clicked installs on quit.
+@MainActor final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
+    @Published var install: (() -> Void)?
+    private(set) lazy var controller = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
+
+    override init() {
+        super.init()
+        controller.updater.checkForUpdatesInBackground()
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock: @escaping () -> Void) -> Bool {
+        install = immediateInstallationBlock
+        return true
+    }
+}
+
 struct ContentView: View {
+    @ObservedObject var updates: Updates
     @StateObject private var launcher = Launcher()
     @AppStorage("bottle") private var bottle = "Steam"
     private var hasCrossOver: Bool { FileManager.default.fileExists(atPath: "/Applications/CrossOver.app") }
@@ -105,6 +125,16 @@ struct ContentView: View {
                 }
                 .font(.callout).padding(10)
             }
+            Divider()
+            HStack {
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if let install = updates.install {
+                    Button("Update & Relaunch", action: install).buttonStyle(.borderedProminent)
+                }
+            }
+            .font(.callout).padding(.horizontal, 10).padding(.vertical, 6)
         }
         .frame(minWidth: 460, minHeight: 300)
         .toolbar {
@@ -118,14 +148,13 @@ struct ContentView: View {
 }
 
 @main struct BebetorrosLauncher: App {
-    // Checks hourly and asks before installing (SU* keys in build.sh)
-    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    @StateObject private var updates = Updates()
 
     var body: some Scene {
-        Window("Bebetorros Launcher", id: "main") { ContentView() }.defaultSize(width: 560, height: 380)
+        Window("Bebetorros Launcher", id: "main") { ContentView(updates: updates) }.defaultSize(width: 560, height: 380)
             .commands {
                 CommandGroup(after: .appInfo) {
-                    Button("Check for Updates...") { updater.checkForUpdates(nil) }
+                    Button("Check for Updates...") { updates.controller.checkForUpdates(nil) }
                 }
             }
     }

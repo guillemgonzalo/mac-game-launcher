@@ -1,1 +1,3 @@
 runtimes/
+build/
+.DS_Store

@@ -25,6 +25,7 @@ func playScript(_ args: [String], bottle: String) -> Process {
     @Published var games: [Game] = []
     @Published var bottleNames: [String] = []
     @Published var status = ""
+    @Published var showGames = false
     private var current: Process?
 
     func refresh(bottle: String) async {
@@ -73,7 +74,7 @@ func playScript(_ args: [String], bottle: String) -> Process {
 // Checks on launch and every hour, downloads in the background (SU* keys in build.sh), then offers the button.
 // An update that is never clicked installs on quit.
 @MainActor final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
-    @Published var install: (() -> Void)?
+    @Published var ready: (version: String, install: () -> Void)?
     private(set) lazy var controller = SPUStandardUpdaterController(
         startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
 
@@ -84,8 +85,23 @@ func playScript(_ args: [String], bottle: String) -> Process {
 
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
                  immediateInstallationBlock: @escaping () -> Void) -> Bool {
-        install = immediateInstallationBlock
+        ready = (item.displayVersionString, immediateInstallationBlock)
         return true
+    }
+}
+
+extension View {
+    func card() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            .background(Color.white.opacity(0.06), in: .rect(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.12)))
+    }
+
+    func pill(_ color: Color) -> some View {
+        font(.callout.weight(.medium)).foregroundStyle(color)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(color.opacity(0.15), in: .capsule)
+            .overlay(Capsule().strokeBorder(color.opacity(0.3)))
     }
 }
 
@@ -93,57 +109,110 @@ struct ContentView: View {
     @ObservedObject var updates: Updates
     @StateObject private var launcher = Launcher()
     @AppStorage("bottle") private var bottle = "Steam"
+    private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    private let gradient = LinearGradient(colors: [.purple, .pink, .orange], startPoint: .leading, endPoint: .trailing)
     private var hasCrossOver: Bool { FileManager.default.fileExists(atPath: "/Applications/CrossOver.app") }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !hasCrossOver {
-                ContentUnavailableView("CrossOver not found", systemImage: "exclamationmark.triangle",
-                    description: Text("Install CrossOver in the Applications folder, then refresh."))
-            } else if launcher.games.isEmpty {
-                ContentUnavailableView("No games in \"\(bottle)\"", systemImage: "gamecontroller",
-                    description: Text("Choose the bottle that has Steam and your games."))
-            } else {
-                List(launcher.games) { game in
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                if let update = updates.ready {
                     HStack {
-                        Text(game.name)
+                        Text("New version available!").fontWeight(.semibold)
+                        Text("v\(update.version)").pill(.green)
                         Spacer()
-                        Button("Play") {
+                        Button("Update & Relaunch", action: update.install).foregroundStyle(.pink)
+                    }
+                    .card()
+                }
+                Button { withAnimation { launcher.showGames.toggle() } } label: {
+                    Label("Play", systemImage: "play.fill").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 9)
+                        .background(gradient.opacity(0.85), in: .rect(cornerRadius: 10))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(launcher.showGames ? "Hides the games" : "Shows the games")
+                if launcher.showGames { games }
+                if !launcher.status.isEmpty {
+                    Text(launcher.status).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                Divider()
+                link("person.crop.circle", "More from guillemgonzalo", "GitHub", "https://github.com/guillemgonzalo")
+                link("chevron.left.forwardslash.chevron.right", "Source code and releases", "Project",
+                     "https://github.com/guillemgonzalo/mac-game-launcher")
+            }
+            .frame(width: 500).padding(.vertical, 40).frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.center)
+        .frame(minWidth: 560, minHeight: 540)
+        .background(Color(red: 0.115, green: 0.12, blue: 0.13))
+        .preferredColorScheme(.dark)
+        .task(id: bottle) { await launcher.refresh(bottle: bottle) }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Image(systemName: "gamecontroller.fill").font(.system(size: 16)).foregroundStyle(.white)
+                    .frame(width: 32, height: 32).background(gradient, in: .rect(cornerRadius: 7))
+                    .accessibilityHidden(true)
+                Text("Bebetorros Launcher").font(.title2.bold())
+                Spacer()
+                Text("v\(version)").pill(.secondary)
+                Menu {
+                    Picker("Bottle", selection: $bottle) {
+                        ForEach(Set(launcher.bottleNames + [bottle]).sorted(), id: \.self) { Text($0) }
+                    }
+                    Button("Refresh Games") { Task { await launcher.refresh(bottle: bottle) } }
+                    Button("Check for Updates...") { updates.controller.checkForUpdates(nil) }
+                    Button("Show Log") { NSWorkspace.shared.open(logFile) }
+                } label: {
+                    Image(systemName: "gearshape").font(.title3)
+                }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("Settings")
+            }
+            Text("Your CrossOver games, one click away").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var games: some View {
+        if !hasCrossOver {
+            Text("CrossOver not found. Install it in the Applications folder.").foregroundStyle(.secondary).card()
+        } else if launcher.games.isEmpty {
+            Text("No games in \"\(bottle)\". Choose the bottle that has Steam in the settings menu.")
+                .foregroundStyle(.secondary).card()
+        } else {
+            VStack(spacing: 8) {
+                ForEach(launcher.games) { game in
+                    HStack {
+                        Text(game.name).fontWeight(.medium)
+                        Spacer()
+                        Button("Play", systemImage: "play.fill") {
                             Task { await launcher.play(game, bottle: bottle) }
                         }
                         .accessibilityLabel("Play \(game.name)")
                     }
-                    .padding(.vertical, 4)
+                    .card()
                 }
             }
-            if !launcher.status.isEmpty {
-                Divider()
-                HStack {
-                    Text(launcher.status).lineLimit(2).textSelection(.enabled)
-                    Spacer()
-                    Button("Show Log") { NSWorkspace.shared.open(logFile) }
-                }
-                .font(.callout).padding(10)
-            }
-            Divider()
-            HStack {
-                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
-                    .foregroundStyle(.secondary)
+        }
+    }
+
+    private func link(_ icon: String, _ text: String, _ action: String, _ url: String) -> some View {
+        Link(destination: URL(string: url)!) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).frame(width: 20)
+                Text(text)
                 Spacer()
-                if let install = updates.install {
-                    Button("Update & Relaunch", action: install).buttonStyle(.borderedProminent)
-                }
+                Text(action).fontWeight(.medium)
+                Image(systemName: "arrow.up.right")
             }
-            .font(.callout).padding(.horizontal, 10).padding(.vertical, 6)
+            .foregroundStyle(.secondary).contentShape(.rect)
         }
-        .frame(minWidth: 460, minHeight: 300)
-        .toolbar {
-            Picker("Bottle", selection: $bottle) {
-                ForEach(Set(launcher.bottleNames + [bottle]).sorted(), id: \.self) { Text($0) }
-            }
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await launcher.refresh(bottle: bottle) } }
-        }
-        .task(id: bottle) { await launcher.refresh(bottle: bottle) }
+        .buttonStyle(.plain)
     }
 }
 
@@ -151,7 +220,8 @@ struct ContentView: View {
     @StateObject private var updates = Updates()
 
     var body: some Scene {
-        Window("Bebetorros Launcher", id: "main") { ContentView(updates: updates) }.defaultSize(width: 560, height: 380)
+        Window("Bebetorros Launcher", id: "main") { ContentView(updates: updates) }
+            .windowStyle(.hiddenTitleBar).defaultSize(width: 760, height: 560)
             .commands {
                 CommandGroup(after: .appInfo) {
                     Button("Check for Updates...") { updates.controller.checkForUpdates(nil) }

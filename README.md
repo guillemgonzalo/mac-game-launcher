@@ -21,7 +21,7 @@ Battle.net games are listed too when their own bottle exists (`Diablo IV`):
 
 ## Bebetorros Launcher (`app/`)
 
-A window with the game list and a Play button per game, for Apple Silicon and macOS 14+.
+A window whose Play button shows your games, each with its own Play button, for Apple Silicon and macOS 14+.
 CrossOver and the games must be installed separately.
 
 1. Download the `.dmg` from [Releases](https://github.com/guillemgonzalo/mac-game-launcher/releases)
@@ -30,8 +30,7 @@ CrossOver and the games must be installed separately.
    System Settings > Privacy & Security and choose Open Anyway.
 
 From 0.2.0 on, the app updates itself with [Sparkle](https://sparkle-project.org): it checks
-on launch and every hour, downloads the new version and shows an Update & Relaunch button next to
-the version number. If you don't click it, the update installs when you quit. 0.1.0 does not update
+on launch and every hour, downloads the new version and shows an Update & Relaunch button. If you don't click it, the update installs when you quit. 0.1.0 does not update
 itself; replace it by hand.
 
 `VERSION=1.2.3 app/build.sh` builds the app and the `.dmg` into `build/` (needs the Xcode

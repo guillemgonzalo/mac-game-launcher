@@ -118,7 +118,7 @@ struct ContentView: View {
 }
 
 @main struct BebetorrosLauncher: App {
-    // Checks daily, downloads in the background and installs on quit (SU* keys in build.sh)
+    // Checks hourly and asks before installing (SU* keys in build.sh)
     private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
     var body: some Scene {

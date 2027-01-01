@@ -29,8 +29,8 @@ CrossOver and the games must be installed separately.
 2. Open it. The app is not notarized by Apple, so macOS blocks it the first time: go to
    System Settings > Privacy & Security and choose Open Anyway.
 
-From 0.2.0 on, the app updates itself with [Sparkle](https://sparkle-project.org): it checks once
-a day, downloads the new version and installs it when you quit. 0.1.0 does not; replace it by hand.
+From 0.2.0 on, the app updates itself with [Sparkle](https://sparkle-project.org): it checks
+every hour while open and offers to install the new version. 0.1.0 does not; replace it by hand.
 
 `VERSION=1.2.3 app/build.sh` builds the app and the `.dmg` into `build/` (needs the Xcode
 command line tools). The app runs the `play.sh` inside its bundle and keeps its runtimes in

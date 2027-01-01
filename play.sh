@@ -12,6 +12,7 @@ APPS="$BOTTLES/$BOTTLE/drive_c/Program Files (x86)/Steam/steamapps"
 
 list() { # prints "appid<TAB>name" per installed game
   for f in "$APPS"/appmanifest_*.acf; do
+    [[ -f $f ]] || continue # no games installed
     id=$(sed -n 's/^[[:space:]]*"appid"[[:space:]]*"\(.*\)"/\1/p' "$f")
     name=$(sed -n 's/^[[:space:]]*"name"[[:space:]]*"\(.*\)"/\1/p' "$f")
     [[ $id == 228980 ]] && continue # Steamworks redistributables, not a game
@@ -38,14 +39,15 @@ fi
 # Godot games: run the .exe's embedded pack on the matching native macOS GodotSteam
 # engine (runtimes/, see README) instead of Wine. FORCE_WINE=1 skips this.
 HERE="$(cd "$(dirname "$0")" && pwd)"
+RUNTIMES="${RUNTIMES:-$HERE/runtimes}" # the app keeps them in Application Support
 case "$id:${FORCE_WINE:-}" in
-  2835570:) native="$HERE/runtimes/GodotSteam-4.1.1.app/Contents/MacOS/godot"
+  2835570:) native="$RUNTIMES/GodotSteam-4.1.1.app/Contents/MacOS/godot"
             pack="$APPS/common/Buckshot Roulette/Buckshot Roulette_windows/Buckshot Roulette.exe" ;;
-  4108000:) native="$HERE/runtimes/Godot-4.5.2-MachineParty.app/Contents/MacOS/Godot"
+  4108000:) native="$RUNTIMES/Godot-4.5.2-MachineParty.app/Contents/MacOS/Godot"
             # audio_gate has no macOS build, so the game's bus layout fails to load and
             # the menus break (can't enter lobbies). Swap in a copy without the Gate effect
             # via override.cfg, which Godot reads next to the pack: hence the symlink.
-            pack="$HERE/runtimes/machine-party/Machine Party.pck"
+            pack="$RUNTIMES/machine-party/Machine Party.pck"
             mkdir -p "${pack%/*}"
             ln -sf "$APPS/common/party project/Machine Party_Windows/Machine Party.pck" "$pack"
             printf '[audio]\nbuses/default_bus_layout="%s"\n' "$HERE/machine-party/bus_layout.tres" > "${pack%/*}/override.cfg" ;;
@@ -74,7 +76,7 @@ if [[ -n ${native:-} ]]; then
           curl -fL -o "$app/Contents/Frameworks/$f" "https://raw.githubusercontent.com/expressobits/steam-multiplayer-peer/addon-0.2.4/addons/steam-multiplayer-peer/macos/$f"
         done ;;
     esac
-    mkdir -p "$HERE/runtimes" && mv "$app" "${native%/Contents/MacOS/*}"
+    mkdir -p "$RUNTIMES" && mv "$app" "${native%/Contents/MacOS/*}"
     echo "$id" > "$(dirname "$native")/steam_appid.txt"
     rm -rf "$tmp"
   fi

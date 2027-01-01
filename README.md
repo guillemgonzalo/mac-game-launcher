@@ -19,6 +19,20 @@ Battle.net games are listed too when their own bottle exists (`Diablo IV`):
 `./play.sh diablo4` opens Battle.net in that bottle and starts the game
 (`--exec="launch Fen"`).
 
+## Bebetorros Launcher (`app/`)
+
+A window with the game list and a Play button per game, for Apple Silicon and macOS 14+.
+CrossOver and the games must be installed separately.
+
+1. Download the `.dmg` from [Releases](https://github.com/guillemgonzalo/mac-game-launcher/releases)
+   and drag the app to Applications.
+2. Open it. The app is not notarized by Apple, so macOS blocks it the first time: go to
+   System Settings > Privacy & Security and choose Open Anyway.
+
+`VERSION=1.2.3 app/build.sh` builds the app and the `.dmg` into `build/` (needs the Xcode
+command line tools). The app runs the `play.sh` inside its bundle and keeps its runtimes in
+`~/Library/Application Support/Bebetorros Launcher`.
+
 ## Native Godot runtimes (`runtimes/`, not in git)
 
 Godot games embed their data pack in the `.exe`, so they can run on the native

@@ -1,48 +1,43 @@
-// Draws the app icon, a gamepad with bull horns: swift app/icon.swift (writes app/AppIcon.icns)
+// Draws the app icon, a baby panda with a pacifier: swift app/icon.swift (writes app/AppIcon.icns)
 import AppKit
 
-func point(_ x: CGFloat, _ y: CGFloat, _ mirror: Bool) -> CGPoint { CGPoint(x: mirror ? 1024 - x : x, y: y) }
+func color(_ hex: Int) -> CGColor {
+    CGColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+}
 
 func draw(_ c: CGContext) { // on a 1024 x 1024 canvas
     let tile = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 185, cornerHeight: 185, transform: nil)
     c.saveGState()
     c.addPath(tile); c.clip()
-    let colors = [0x8E3FD0, 0xE8487F, 0xF59A4A].map {
-        CGColor(srgbRed: CGFloat($0 >> 16) / 255, green: CGFloat($0 >> 8 & 255) / 255, blue: CGFloat($0 & 255) / 255, alpha: 1)
-    }
+    let colors = [color(0x8E3FD0), color(0xE8487F), color(0xF59A4A)]
     c.drawLinearGradient(CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!,
                          start: CGPoint(x: 100, y: 924), end: CGPoint(x: 924, y: 100), options: [])
     c.restoreGState()
 
-    c.beginTransparencyLayer(auxiliaryInfo: nil) // so that the buttons can be cut out of the white
-    c.setFillColor(.white); c.setStrokeColor(.white)
-    for m in [false, true] {
-        let p = CGMutablePath()
-        p.move(to: point(512, 600, m)) // half of the gamepad
-        p.addLine(to: point(650, 600, m))
-        p.addCurve(to: point(785, 480, m), control1: point(730, 600, m), control2: point(770, 560, m))
-        p.addCurve(to: point(815, 340, m), control1: point(805, 420, m), control2: point(820, 380, m))
-        p.addCurve(to: point(700, 310, m), control1: point(805, 265, m), control2: point(735, 255, m))
-        p.addCurve(to: point(600, 390, m), control1: point(668, 360, m), control2: point(650, 390, m))
-        p.addLine(to: point(511, 390, m))
-        p.addLine(to: point(511, 600, m))
-        p.closeSubpath()
-        c.addPath(p); c.fillPath()
-        let h = CGMutablePath() // horn
-        h.move(to: point(610, 590, m))
-        h.addCurve(to: point(775, 800, m), control1: point(715, 610, m), control2: point(785, 680, m))
-        h.addCurve(to: point(730, 550, m), control1: point(870, 690, m), control2: point(840, 570, m))
-        h.closeSubpath()
-        c.addPath(h); c.fillPath()
+    func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ hex: Int, tilt: CGFloat = 0) {
+        c.saveGState()
+        c.translateBy(x: x, y: y); c.rotate(by: tilt)
+        c.setFillColor(color(hex)); c.fillEllipse(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
+        c.restoreGState()
     }
-    c.setLineWidth(24) // nose ring
-    c.strokeEllipse(in: CGRect(x: 467, y: 300, width: 90, height: 104))
-    c.setBlendMode(.clear)
-    c.fill(CGRect(x: 340, y: 478, width: 110, height: 36))
-    c.fill(CGRect(x: 377, y: 441, width: 36, height: 110))
-    c.fillEllipse(in: CGRect(x: 580, y: 448, width: 54, height: 54))
-    c.fillEllipse(in: CGRect(x: 638, y: 498, width: 54, height: 54))
-    c.endTransparencyLayer()
+    let black = 0x2B2433, teal = 0x35C4C8, darkTeal = 0x1F9FA8
+    for side in [-1.0, 1.0] as [CGFloat] { // ears, behind the head
+        oval(512 + side * 225, 715, 210, 210, black)
+        oval(512 + side * 225, 715, 105, 105, 0x6A5B78)
+    }
+    oval(512, 510, 640, 560, 0xFFFFFF)
+    for side in [-1.0, 1.0] as [CGFloat] {
+        oval(512 + side * 135, 540, 150, 190, black, tilt: -side * 0.5)
+        oval(512 + side * 118, 562, 56, 56, 0xFFFFFF) // shine
+        oval(512 + side * 142, 515, 24, 24, 0xFFFFFF)
+        oval(512 + side * 222, 418, 88, 56, 0xFFB3C7) // cheek
+    }
+    oval(512, 462, 74, 48, black) // nose
+    c.setStrokeColor(color(darkTeal)); c.setLineWidth(26) // pacifier: ring, shield, knob
+    c.strokeEllipse(in: CGRect(x: 452, y: 216, width: 120, height: 120))
+    oval(512, 365, 250, 124, teal)
+    oval(512, 360, 96, 84, darkTeal)
+    oval(500, 374, 30, 20, 0xBDF3F2)
 }
 
 let set = FileManager.default.temporaryDirectory.appending(path: "AppIcon.iconset")

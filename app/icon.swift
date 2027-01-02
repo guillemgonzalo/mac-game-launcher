@@ -21,16 +21,6 @@ func draw(_ c: CGContext) { // on a 1024 x 1024 canvas
         c.restoreGState()
     }
     let black = 0x2B2433, teal = 0x35C4C8, darkTeal = 0x1F9FA8
-    c.addPath(tile); c.clip() // the body goes on below the tile
-    oval(512, 130, 470, 480, 0xFFFFFF)
-    c.saveGState() // black band over the shoulders
-    c.addEllipse(in: CGRect(x: 277, y: -110, width: 470, height: 480)); c.clip()
-    c.setFillColor(color(black)); c.fill(CGRect(x: 200, y: 245, width: 624, height: 200))
-    c.restoreGState()
-    oval(512, 150, 380, 260, 0xFFFFFF) // belly
-    for side in [-1.0, 1.0] as [CGFloat] { oval(512 + side * 160, 228, 116, 220, black, tilt: -side * 0.3) } // arms
-
-    c.translateBy(x: 512, y: 590); c.scaleBy(x: 0.8, y: 0.8); c.translateBy(x: -512, y: -510) // head
     for side in [-1.0, 1.0] as [CGFloat] { // ears, behind the head
         oval(512 + side * 225, 715, 210, 210, black)
         oval(512 + side * 225, 715, 105, 105, 0x6A5B78)

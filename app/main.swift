@@ -20,6 +20,15 @@ func playScript(_ args: [String], bottle: String) -> Process {
     return p
 }
 
+func gameIsOpen() async -> Bool {
+    await Task.detached {
+        let p = playScript(["--running"], bottle: "")
+        guard (try? p.run()) != nil else { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }.value
+}
+
 // ObservableObject, not @Observable/@State: those macros need full Xcode to build
 @MainActor final class Launcher: ObservableObject {
     @Published var games: [Game] = []
@@ -27,6 +36,7 @@ func playScript(_ args: [String], bottle: String) -> Process {
     @Published var status = ""
     @Published var showGames = false
     private var current: Process?
+    private var follower: Task<Void, Never>?
 
     func refresh(bottle: String) async {
         let fm = FileManager.default
@@ -48,18 +58,41 @@ func playScript(_ args: [String], bottle: String) -> Process {
         guard let out = try? FileHandle(forWritingTo: logFile) else {
             status = "Cannot write \(logFile.path)"; return
         }
+        let alreadyOpen = await gameIsOpen()
         // Full name, not id: play.sh matches substrings and an id can be part of another
         let p = playScript([game.name], bottle: bottle)
         p.standardOutput = out; p.standardError = out
         do { try p.run() } catch { status = error.localizedDescription; return }
         current = p
         status = "Launching \(game.name)..."
+        follower?.cancel()
+        if !alreadyOpen { follower = Task { await hideWhilePlaying() } }
         while p.isRunning {
             try? await Task.sleep(for: .seconds(1))
             guard current === p else { return } // another game was launched meanwhile
             if let line = scriptLine() { status = line }
         }
         status = p.terminationStatus == 0 ? "" : (scriptLine() ?? "Exited with code \(p.terminationStatus)")
+    }
+
+    // Steam starts the game, so watch for the game itself and not for the script
+    private func hideWhilePlaying() async {
+        var tries = 0
+        while await !gameIsOpen() {
+            tries += 1
+            if tries > 300 { return } // Steam may update or ask to sign in first
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled { return }
+        }
+        NSApp.hide(nil)
+        var misses = 0 // two in a row: some games swap a launcher for the real game
+        while misses < 2 {
+            try? await Task.sleep(for: .seconds(2))
+            if Task.isCancelled { return }
+            misses = await gameIsOpen() ? 0 : misses + 1
+        }
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     // Last line of the log that is for people, skipping Wine's own diagnostics

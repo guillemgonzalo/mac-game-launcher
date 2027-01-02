@@ -20,7 +20,7 @@ ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.0 \
   -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
   -o "$APP/Contents/MacOS/BebetorrosLauncher" app/main.swift
-cp -R play.sh machine-party "$RES/"
+cp -R play.sh machine-party app/AppIcon.icns "$RES/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -28,6 +28,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>io.github.guillemgonzalo.bebetorros-launcher</string>
   <key>CFBundleName</key><string>Bebetorros Launcher</string>
   <key>CFBundleExecutable</key><string>BebetorrosLauncher</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>

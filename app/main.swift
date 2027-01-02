@@ -188,8 +188,7 @@ struct ContentView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                Image(systemName: "gamecontroller.fill").font(.system(size: 16)).foregroundStyle(.white)
-                    .frame(width: 32, height: 32).background(gradient, in: .rect(cornerRadius: 7))
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 44, height: 44)
                     .accessibilityHidden(true)
                 Text("Bebetorros Launcher").font(.title2.bold())
                 Spacer()
